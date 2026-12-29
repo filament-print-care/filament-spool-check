@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FDM Drying &amp; Nozzle Reference — Filament Print Care</title>
+  <meta name="description" content="Published manufacturer reference ranges for FDM filament drying, stringing checks, and nozzle unclogging safety boundaries.">
+  <link rel="canonical" href="https://filament-print-care.github.io/filament-spool-check/reference.html">
+  <style>
+    :root { --bg: #f7f8f6; --surface: #ffffff; --ink: #14171a; --muted: #525960; --line: #d8dde2; --accent: #1d4d2f; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.55; }
+    header { background: var(--surface); border-bottom: 1px solid var(--line); padding: 18px; }
+    .inner, main, footer { max-width: 880px; margin: 0 auto; }
+    .inner { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 12px; }
+    main, footer { padding: 20px 18px; }
+    nav a { color: var(--accent); text-decoration: none; margin-left: 14px; font-size: 0.94rem; }
+    nav a:hover { text-decoration: underline; }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 20px; margin-bottom: 18px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.93rem; }
+    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--line); }
+    th { color: var(--muted); font-size: 0.85rem; }
+    a { color: var(--accent); }
+    footer { border-top: 1px solid var(--line); color: var(--muted); font-size: 0.88rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="inner">
+      <strong>Filament Print Care · Field Reference</strong>
+      <nav>
+        <a href="index.html">Spool Calculator</a>
+        <a href="reference.html">Drying &amp; Nozzle Reference</a>
+        <a href="https://filamentprintcare.com/">filamentprintcare.com</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <h1>Published Manufacturer Reference Ranges</h1>
+    <p>Always verify the exact filament product sheet, spool heat rating, and printer manual before heating a spool or servicing a hotend. These examples illustrate why manufacturer instructions differ by brand and model.</p>
+
+    <section class="card">
+      <h2>Filament drying examples</h2>
+      <table>
+        <thead>
+          <tr><th>Material</th><th>Prusa material examples</th><th>Creality filament dryer reference (8–12 h general)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>PLA</td><td>45 °C for 6 hours (PLA/rPLA)</td><td>55 °C (PLA/PLA-CF)</td></tr>
+          <tr><td>PETG</td><td>55 °C for 6 hours</td><td>60 °C</td></tr>
+          <tr><td>TPU</td><td>60 °C for 4–6 hours</td><td>70 °C</td></tr>
+        </tbody>
+      </table>
+      <p>Verify empty oven or dehydrator temperatures with a separate probe before loading a spool, and check plastic or cardboard spool heat limits. Full walkthrough: <a href="https://filamentprintcare.com/guides/dry-3d-printer-filament/">How to dry 3D printer filament safely</a>.</p>
+    </section>
+
+    <section class="card">
+      <h2>Nozzle temperatures and stop boundaries</h2>
+      <table>
+        <thead>
+          <tr><th>Loaded material</th><th>Creality printing range example</th><th>Prusa MK3.5/S / MK3S+ / MK2.5S unclog procedure</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>PLA</td><td>190–220 °C</td><td>260 °C</td></tr>
+          <tr><td>PETG</td><td>220–250 °C</td><td>280 °C</td></tr>
+          <tr><td>ABS</td><td>230–260 °C</td><td>280 °C</td></tr>
+        </tbody>
+      </table>
+      <p>Only apply elevated service temperatures when your exact printer procedure specifies them (for example, Creality's Ender-3 V3 SE guide uses its supplied silver needle at 240 °C). Some specialty nozzles—such as Nozzle X—rule out cold pulls. Full steps and replacement limits: <a href="https://filamentprintcare.com/guides/how-to-unclog-3d-printer-nozzle/">How to unclog a 3D printer nozzle safely</a>.</p>
+    </section>
+
+    <section class="card">
+      <h2>Stringing triage sequence (change one variable at a time)</h2>
+      <ol>
+        <li>Confirm the slicer nozzle temperature sits inside the spool's published range; if near the upper bound, test a 5–10 °C reduction within range.</li>
+        <li>Adjust retraction distance and retraction speed separately from the stock direct-drive or Bowden profile.</li>
+        <li>Inspect travel paths in Preview; test wiping during retraction and avoid-crossing-perimeters where geometry permits.</li>
+        <li>Rule out moisture by testing a known-dry spool of the same material.</li>
+      </ol>
+      <p>Detailed guide: <a href="https://filamentprintcare.com/guides/3d-printer-stringing/">3D printer stringing causes and fixes</a>.</p>
+    </section>
+  </main>
+
+  <footer>
+    <p>Zero-network static reference page. Maintained by Filament Print Care · <a href="https://filamentprintcare.com/guides/">All FDM guides</a>.</p>
+  </footer>
+</body>
+</html>

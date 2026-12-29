@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Filament Spool Check — Offline Partial Spool &amp; Multicolor Estimator</title>
+  <meta name="description" content="Zero-network browser calculator for checking partial 3D printer spools, per-color multicolor shortages, and meter-to-gram conversions.">
+  <link rel="canonical" href="https://filament-print-care.github.io/filament-spool-check/">
+  <style>
+    :root {
+      --bg: #f7f8f6;
+      --surface: #ffffff;
+      --ink: #14171a;
+      --muted: #525960;
+      --line: #d8dde2;
+      --accent: #1d4d2f;
+      --accent-soft: #eaf5ec;
+      --warn-bg: #fff5e6;
+      --warn-ink: #8a4b00;
+      --err-bg: #fdecec;
+      --err-ink: #991b1b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+    }
+    header, main, footer {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 20px 18px;
+    }
+    header {
+      border-bottom: 1px solid var(--line);
+      background: var(--surface);
+      max-width: none;
+    }
+    .header-inner {
+      max-width: 880px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+    }
+    .brand {
+      font-weight: 700;
+      font-size: 1.05rem;
+      letter-spacing: -0.01em;
+    }
+    nav a {
+      color: var(--accent);
+      text-decoration: none;
+      margin-left: 14px;
+      font-size: 0.94rem;
+    }
+    nav a:hover { text-decoration: underline; }
+    h1 {
+      margin: 8px 0 10px;
+      font-size: 1.75rem;
+      line-height: 1.25;
+    }
+    h2 {
+      margin: 0 0 12px;
+      font-size: 1.2rem;
+    }
+    p.lead {
+      color: var(--muted);
+      margin-top: 0;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+    }
+    label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+    input[type="text"], input[type="number"] {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      font-size: 0.96rem;
+      font-family: inherit;
+    }
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 14px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.secondary {
+      background: transparent;
+      color: var(--ink);
+      border: 1px solid var(--line);
+    }
+    .actions {
+      margin-top: 12px;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .result {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 8px;
+      background: var(--accent-soft);
+      border: 1px solid #c3e2ca;
+    }
+    .result.warn {
+      background: var(--warn-bg);
+      border-color: #f3d098;
+      color: var(--warn-ink);
+    }
+    .result.err {
+      background: var(--err-bg);
+      border-color: #f5bcbc;
+      color: var(--err-ink);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 0.92rem;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--line);
+    }
+    th { font-weight: 600; color: var(--muted); font-size: 0.84rem; }
+    #multiBody input[type="text"] { min-width: 7rem; }
+    #multiBody input[type="number"] { min-width: 4.5rem; }
+    .pill {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .pill.ok { background: var(--accent-soft); color: var(--accent); }
+    .pill.short { background: var(--err-bg); color: var(--err-ink); }
+    .pill.tight { background: var(--warn-bg); color: var(--warn-ink); }
+    .small { font-size: 0.85rem; color: var(--muted); }
+    footer {
+      border-top: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+    footer a { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">Filament Print Care · Offline Spool Check</div>
+      <nav>
+        <a href="index.html">Calculator</a>
+        <a href="reference.html">Drying &amp; Nozzle Reference</a>
+        <a href="https://filamentprintcare.com/">filamentprintcare.com</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <h1>Partial Spool &amp; Multicolor Filament Estimator</h1>
+    <p class="lead">Runs 100% locally in your browser with zero external requests or tracking. Subtract empty spool tare and reserve before starting a print, and check each color spool individually on multicolor plates.</p>
+
+    <section class="card" aria-labelledby="single-heading">
+      <h2 id="single-heading">1. Single-color whole copies on a partial spool</h2>
+      <div class="grid">
+        <div>
+          <label for="gross">Scale weight of partial spool (g)</label>
+          <input id="gross" type="number" step="0.1" min="0" value="246">
+        </div>
+        <div>
+          <label for="tare">Empty spool tare weight (g)</label>
+          <input id="tare" type="number" step="0.1" min="0" value="180">
+        </div>
+        <div>
+          <label for="reserve">One-time purge / reserve (g)</label>
+          <input id="reserve" type="number" step="0.1" min="0" value="0">
+        </div>
+        <div>
+          <label for="perPrint">Slicer total per copy (g)</label>
+          <input id="perPrint" type="number" step="0.1" min="0.1" value="64">
+        </div>
+      </div>
+      <div class="actions">
+        <button type="button" id="btnResetSingle" class="secondary">Load tight-margin example (246 g / 180 g tare / 64 g print)</button>
+        <button type="button" id="btnBatchExample" class="secondary">Load 5-copy example (430 g / 180 g tare / 50 g print)</button>
+      </div>
+      <div id="singleOut" class="result" role="status" aria-live="polite"></div>
+      <p class="small">Applies to identical single-material, single-color jobs where supports, brim, and recurring waste are included in the per-copy slicer total. If comparing two similar empty spools, enter the heavier tare.</p>
+    </section>
+
+    <section class="card" aria-labelledby="multi-heading">
+      <h2 id="multi-heading">2. Multicolor per-spool shortage check</h2>
+      <p class="small">A combined plate total can hide a shortage on one color. Enter each numbered color row against its own spool (default example: 82 g combined usable vs. 64 g combined need, while White is 4 g short).</p>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Color / Slot</th>
+              <th>Gross (g)</th>
+              <th>Tare (g)</th>
+              <th>Reserve (g)</th>
+              <th>Slicer Total (g)</th>
+              <th>Usable</th>
+              <th>Margin</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="multiBody"></tbody>
+        </table>
+      </div>
+      <div class="actions">
+        <button type="button" id="btnAddRow">Add color spool</button>
+        <button type="button" id="btnResetMulti" class="secondary">Reset worked example</button>
+      </div>
+      <div id="multiOut" class="result" role="status" aria-live="polite"></div>
+    </section>
+
+    <section class="card" aria-labelledby="meters-heading">
+      <h2 id="meters-heading">3. Slicer meters to grams (using manufacturer spool specs)</h2>
+      <div class="grid">
+        <div>
+          <label for="fullNetG">Full-roll net filament weight (g)</label>
+          <input id="fullNetG" type="number" step="1" min="1" value="1000">
+        </div>
+        <div>
+          <label for="fullLenM">Manufacturer full-roll length (m)</label>
+          <input id="fullLenM" type="number" step="0.1" min="1" value="330">
+        </div>
+        <div>
+          <label for="usedM">Slicer estimated length (m)</label>
+          <input id="usedM" type="number" step="0.1" min="0" value="33">
+        </div>
+      </div>
+      <div id="metersOut" class="result" role="status" aria-live="polite"></div>
+      <p class="small">Use the manufacturer's published net weight and length for the same material and diameter rather than a generic density guess.</p>
+    </section>
+  </main>
+
+  <footer>
+    <p>Open-source (MIT) offline companion by Filament Print Care. Read the full walkthrough on <a href="https://filamentprintcare.com/guides/enough-filament-for-print/">estimating remaining filament on a partial spool</a>, or view the <a href="reference.html">drying &amp; nozzle troubleshooting reference</a>.</p>
+    <p>Printable bench sheet: <a href="https://sites.google.com/view/filament-print-care-checklist">FDM Pre-Print &amp; Troubleshooting Checklist</a>.</p>
+  </footer>
+
+  <script>
+    (function () {
+      const SCALE = 100; // work in 0.01 g integer units to avoid float drift
+      function toScaled(val) {
+        const n = Number(val);
+        if (!Number.isFinite(n)) return null;
+        return Math.round(n * SCALE);
+      }
+      function fmtScaled(s) {
+        const neg = s < 0;
+        const abs = Math.abs(s);
+        const whole = Math.floor(abs / SCALE);
+        const frac = abs % SCALE;
+        const out = frac === 0 ? String(whole) : (whole + "." + String(frac).padStart(2, "0").replace(/0+$/, ""));
+        return (neg ? "-" : "") + out;
+      }
+
+      const grossEl = document.getElementById("gross");
+      const tareEl = document.getElementById("tare");
+      const reserveEl = document.getElementById("reserve");
+      const perPrintEl = document.getElementById("perPrint");
+      const singleOut = document.getElementById("singleOut");
+
+      function updateSingle() {
+        const g = toScaled(grossEl.value);
+        const t = toScaled(tareEl.value);
+        const r = toScaled(reserveEl.value);
+        const p = toScaled(perPrintEl.value);
+        if (g === null || t === null || r === null || p === null || g < 0 || t < 0 || r < 0 || p <= 0) {
+          singleOut.className = "result err";
+          singleOut.textContent = "Enter non-negative weights and a positive per-print slicer total.";
+          return;
+        }
+        const net = g - t;
+        const usable = net - r;
+        if (usable <= 0) {
+          singleOut.className = "result err";
+          singleOut.innerHTML = "<strong>0 whole copies fit.</strong> Net remaining: " + fmtScaled(net) + " g; usable after reserve: " + fmtScaled(usable) + " g.";
+          return;
+        }
+        const copies = Math.floor(usable / p);
+        const leftover = usable - copies * p;
+        const tight = copies === 0 || leftover <= 5 * SCALE;
+        singleOut.className = copies === 0 ? "result err" : (tight ? "result warn" : "result");
+        let msg = "<strong>Estimated whole copies: " + copies + "</strong> · Net remaining: " + fmtScaled(net) + " g · Usable: " + fmtScaled(usable) + " g · Leftover after copies: " + fmtScaled(leftover) + " g.";
+        if (copies === 0) {
+          msg += " Not enough usable filament for one full copy.";
+        } else if (tight) {
+          msg += " Caution: leftover margin is 5 g or less—uncertain spool tare (even 3 g heavier) can leave the final copy short.";
+        }
+        singleOut.innerHTML = msg;
+      }
+
+      [grossEl, tareEl, reserveEl, perPrintEl].forEach(el => el.addEventListener("input", updateSingle));
+      document.getElementById("btnResetSingle").addEventListener("click", () => {
+        grossEl.value = "246"; tareEl.value = "180"; reserveEl.value = "0"; perPrintEl.value = "64";
+        updateSingle();
+      });
+      document.getElementById("btnBatchExample").addEventListener("click", () => {
+        grossEl.value = "430"; tareEl.value = "180"; reserveEl.value = "0"; perPrintEl.value = "50";
+        updateSingle();
+      });
+
+      const multiBody = document.getElementById("multiBody");
+      const multiOut = document.getElementById("multiOut");
+      let multiRows = [];
+
+      function defaultMultiRows() {
+        return [
+          { color: "Blue", gross: "250", tare: "180", reserve: "0", req: "48" },
+          { color: "White", gross: "192", tare: "180", reserve: "0", req: "16" }
+        ];
+      }
+
+      function showMultiResult(className, heading, detail) {
+        const title = document.createElement("strong");
+        title.textContent = heading;
+        multiOut.className = className;
+        multiOut.replaceChildren(title, " " + detail);
+      }
+
+      function renderMulti() {
+        multiBody.innerHTML = "";
+        let totalUsable = 0;
+        let totalReq = 0;
+        let shortColors = [];
+        let tightColors = [];
+
+        multiRows.forEach((row, idx) => {
+          const tr = document.createElement("tr");
+          const g = toScaled(row.gross) ?? 0;
+          const t = toScaled(row.tare) ?? 0;
+          const r = toScaled(row.reserve) ?? 0;
+          const req = toScaled(row.req) ?? 0;
+          const usable = g - t - r;
+          const margin = usable - req;
+          totalUsable += usable;
+          totalReq += req;
+
+          let badge = '<span class="pill ok">OK</span>';
+          if (margin < 0) {
+            badge = '<span class="pill short">SHORT</span>';
+            shortColors.push(row.color + " (" + fmtScaled(margin) + " g)");
+          } else if (margin <= 5 * SCALE) {
+            badge = '<span class="pill tight">TIGHT</span>';
+            tightColors.push(row.color);
+          }
+
+          tr.innerHTML =
+            '<td><input type="text" data-k="color"></td>' +
+            '<td><input type="number" step="0.1" data-k="gross"></td>' +
+            '<td><input type="number" step="0.1" data-k="tare"></td>' +
+            '<td><input type="number" step="0.1" data-k="reserve"></td>' +
+            '<td><input type="number" step="0.1" data-k="req"></td>' +
+            '<td>' + fmtScaled(usable) + ' g</td>' +
+            '<td>' + fmtScaled(margin) + ' g</td>' +
+            '<td>' + badge + '</td>';
+
+          tr.querySelectorAll("input").forEach(inp => {
+            inp.value = row[inp.dataset.k];
+            inp.addEventListener("change", (e) => {
+              multiRows[idx][e.target.dataset.k] = e.target.value;
+              renderMulti();
+            });
+          });
+          multiBody.appendChild(tr);
+        });
+
+        if (shortColors.length > 0) {
+          showMultiResult("result err", "Plate blocked by individual spool shortage:", shortColors.join(", ") + ". Combined plate total looks like " + fmtScaled(totalUsable) + " g usable vs. " + fmtScaled(totalReq) + " g needed, which would have hidden this shortage.");
+        } else if (tightColors.length > 0) {
+          showMultiResult("result warn", "All spools fit, but tight margin (≤ 5 g) on:", tightColors.join(", ") + ". Reweigh or swap to a fuller spool before starting.");
+        } else {
+          showMultiResult("result", "All " + multiRows.length + " spools cover their individual color totals.", "Combined usable: " + fmtScaled(totalUsable) + " g vs. " + fmtScaled(totalReq) + " g required.");
+        }
+      }
+
+      document.getElementById("btnAddRow").addEventListener("click", () => {
+        multiRows.push({ color: "Color " + (multiRows.length + 1), gross: "300", tare: "180", reserve: "0", req: "25" });
+        renderMulti();
+      });
+      document.getElementById("btnResetMulti").addEventListener("click", () => {
+        multiRows = defaultMultiRows();
+        renderMulti();
+      });
+
+      const fullNetG = document.getElementById("fullNetG");
+      const fullLenM = document.getElementById("fullLenM");
+      const usedM = document.getElementById("usedM");
+      const metersOut = document.getElementById("metersOut");
+
+      function updateMeters() {
+        const net = Number(fullNetG.value);
+        const len = Number(fullLenM.value);
+        const used = Number(usedM.value);
+        if (!Number.isFinite(net) || !Number.isFinite(len) || !Number.isFinite(used) || net <= 0 || len <= 0 || used < 0) {
+          metersOut.className = "result err";
+          metersOut.textContent = "Enter positive full-roll net weight and length, and non-negative estimated meters.";
+          return;
+        }
+        const gPerM = net / len;
+        const estG = gPerM * used;
+        metersOut.className = "result";
+        metersOut.innerHTML = "<strong>Estimated filament mass: " + estG.toFixed(2) + " g</strong> (" + gPerM.toFixed(3) + " g/m from the entered spool specs).";
+      }
+
+      [fullNetG, fullLenM, usedM].forEach(el => el.addEventListener("input", updateMeters));
+
+      multiRows = defaultMultiRows();
+      updateSingle();
+      renderMulti();
+      updateMeters();
+    })();
+  </script>
+</body>
+</html>
